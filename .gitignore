@@ -1,0 +1,4 @@
+node_modules/
+state/*.log
+state/watcher-*.log
+.DS_Store
