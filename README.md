@@ -20,9 +20,9 @@ Omega (orchestrator) ── scans target repo ──> findings (outdated / audit
 
 - **Omega** (`@future-agi/omega`) is the night-watch orchestrator: it runs the
   nightly loop, keeps the checkpointed state in `state/`, and hands every code
-  change to Tirion. Model: `google:gemini-3.5-flash-lite` (Gemini free tier).
+  change to Tirion. Model: `google:gemini-2.5-flash` (Gemini free tier).
 - **Tirion** is the primary build tool — it built this squad and performs every
-  dependency upgrade. Model: `gemini-3.5-flash-lite` via the Google provider
+  dependency upgrade. Model: `gemini-2.5-flash` via the Google provider
   profile. See `tirion-notes.md` for the exact build commands.
 - **SonarQube Cloud** is the merge gate: no PR is opened unless the main-branch
   quality gate passes on the upgraded code.
@@ -39,7 +39,7 @@ in the tree). The watch covers the whole tree (`npm outdated --all`, `npm audit`
 
 ```bash
 # 1. Set the model key (Gemini free tier, never committed):
-export GEMINI_API_KEY=$(cat ~/.config/gemini-api-key)
+export GEMINI_API_KEY=$(cat ~/.config/gemini-api-key-2)
 
 # 2. Start the unattended run (tmux + auto-approver, see scripts/):
 bash scripts/nightly-run.sh

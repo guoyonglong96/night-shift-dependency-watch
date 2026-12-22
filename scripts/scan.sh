@@ -1,7 +1,9 @@
 #!/bin/bash
-# Raw scan dump. The agent MUST call this (never transcribe numbers from
-# memory): it writes the raw machine-readable output of npm outdated and
-# npm audit straight to state/, so findings are ground truth, not recall.
+# Raw scan dump. The LAUNCHER calls this before the agent starts (the agent
+# has no shell tool and cannot run it — 2026-12-22 fix): it writes the raw
+# machine-readable output of npm outdated and npm audit straight to state/,
+# so findings are ground truth, not recall. The agent verifies the raw files
+# exist and are dated today, then builds findings only from them.
 #
 # 2026-12-20 dry-run lesson: Omega + gemini-2.5-flash wrote a findings file
 # with fabricated entries (@forge/bundler, jose — not in the tree), a wrong

@@ -8,7 +8,9 @@ the Omega orchestrator requests.
 
 - Tirion `0.5.0.983` at `~/.local/bin/tirion`
 - Omega `1.8.2` at `~/.npm-global/bin/omega` (Node v24.22.1)
-- Model for both tools: Gemini free tier, `gemini-3.5-flash-lite`
+- Model for both tools: Gemini free tier, `gemini-2.5-flash`
+  (2026-12-22 fix: `gemini-3.5-flash-lite` is banned on this run — its 15/min
+  free-tier quota dies on the delegation burst and kills the run with a 429)
 
 ## Tirion setup (already done on live-1, recorded here so it is reproducible)
 
@@ -18,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh |
 
 # Store the Gemini key in Tirion's protected credential store (from stdin,
 # never on the command line):
-tirion auth set google < ~/.config/gemini-api-key
+tirion auth set google < ~/.config/gemini-api-key-2  # re-authed 2026-12-22 08:00, key2
 
 # Verify:
 tirion auth status   # google + ok
@@ -31,8 +33,10 @@ Two gotchas, both verified the hard way:
    `error: no provider is configured`. The key must be stored with
    `tirion auth set google`.
 2. The default provider profile is `openai`. Every call must add
-   `--build-provider-profile google --build-base-model gemini-3.5-flash-lite`,
-   or Tirion again reports no provider configured.
+   `--build-provider-profile google --build-base-model gemini-2.5-flash
+   --allow-network`, or Tirion again reports no provider configured.
+   Never use `gemini-3.5-flash-lite`: an unpinned call falls back to it and its
+   15/min quota kills the run with a 429 (2026-12-22, 11 failed starts).
 
 One environment fix (live-1, permanent): `~/.local/share` was mode 775 and
 Tirion's file-mutation lease refused to work (`could not acquire the file
@@ -44,7 +48,7 @@ ever re-provisioned and the lease error comes back, check that directory first.
 ```bash
 # Direct (one-shot build task):
 tirion --prompt "<task>" \
-  --build-provider-profile google --build-base-model gemini-3.5-flash-lite
+  --build-provider-profile google --build-base-model gemini-2.5-flash --allow-network
 
 # As Omega's worker (Omega calls it like a command; see omega-agent.md §3):
 # Omega hands Tirion: upgrade <pkg> to <ver> in branch night-watch/<pkg>-<ver>,

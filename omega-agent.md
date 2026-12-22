@@ -6,10 +6,13 @@ itself.
 
 ## Nightly loop
 
-1. **Scan.** In the target repo (`target-context-receipt/`):
-   - Run `bash scripts/scan.sh target-context-receipt` from the repo root.
-     It writes the raw machine-readable output to
-     `state/outdated-raw-<date>.json` and `state/audit-raw-<date>.json`.
+1. **Scan.** The launcher runs `bash scripts/scan.sh target-context-receipt`
+   before the agent starts (the agent has no shell tool and cannot run it —
+   2026-12-22 fix). Verify the raw files exist and are dated today
+   (today = the machine date):
+   `state/outdated-raw-<today>.json` and `state/audit-raw-<today>.json`.
+   If either is missing or stale, report the scan as failed and stop the loop
+   — never use older raw files, never claim a scan that was not verified.
    - Build `state/findings-<date>.json` **only** from those two raw files —
      copy package names, versions and counts from the files, never from memory.
      (2026-12-20 dry-run lesson: transcribing from memory produced fabricated
@@ -26,9 +29,18 @@ itself.
      target actually calls — and it must say so in the log.
    - A package with a known vulnerability (audit severity high/critical) jumps
      the queue even if it is a major bump; then the branch + test gate decides.
-3. **Delegate.** For each candidate, call Tirion (the coding worker) with:
-   `upgrade <package> to <version> in a branch named night-watch/<package>-<version>,
-   run the full test suite, and report pass/fail with the failing test names.`
+3. **Delegate.** The agent has no shell tool and cannot invoke Tirion
+   directly (2026-12-22 fix: `omega agents run` has no shell/delegation).
+   To delegate an upgrade, write `state/delegate-<package>-<version>.json`:
+   `{"package": "<package>", "version": "<version>",
+     "branch": "night-watch/<package>-<version>"}`
+   The host bridge (`scripts/tirion-bridge.sh`) runs Tirion with the pinned
+   command (`--build-provider-profile google --build-base-model
+   gemini-2.5-flash --allow-network`) and writes
+   `state/tirion-result-<package>-<version>.json` with the test outcome.
+   Re-read the result file until it appears; never report a Tirion outcome
+   without it, and never delegate a package already queued as a major jump
+   in step 2.
 4. **Gate.** Only if Tirion reports tests green **and** the SonarQube quality
    gate passes on the branch may a pull request be opened. If either fails, the
    upgrade is left in its branch, the failure is logged, and the agent moves on.
